@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { session, useSession } from '../providers';
 import { useGroupById } from '../features/queries';
-import { http } from '../config';
+import { http, privacyPolicyUrl } from '../config';
 import { Avatar, Button, Empty, Header, Icon, Notice, Page, Skeleton } from '../ui/components';
 import { themeModes, useTheme } from '../ui/theme';
 import { useDialog } from '../ui/dialog';
@@ -26,6 +26,15 @@ function AppearanceSetting() {
       })}
     </View>
   </View>;
+}
+
+function PrivacyLink() {
+  const { styles } = useTheme();
+  return <Pressable accessibilityRole="link" accessibilityLabel="Open the privacy policy" hitSlop={8}
+    onPress={() => void Linking.openURL(privacyPolicyUrl)}
+    style={({ pressed }) => ({ alignSelf: 'center', paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
+    <Text style={[styles.muted, { textDecorationLine: 'underline' }]}>Privacy policy</Text>
+  </Pressable>;
 }
 
 export function SettingsScreen() {
@@ -50,12 +59,14 @@ export function SettingsScreen() {
       <Button title="Retry session" variant="secondary" onPress={() => void session.restore()} />
       <Button title="Sign out on this device" variant="ghost" onPress={() => void logout()} />
       <AppearanceSetting />
+      <PrivacyLink />
     </View>
   </Page>;
 
   if (auth.status !== 'group' || !auth.group) return <Page><Header title="Profile" />
     <View style={[styles.content, { flex: 1, justifyContent: 'center' }]}>
       <Button title="Group login" icon="log-in" onPress={() => router.push('/login')} />
+      <PrivacyLink />
     </View>
     <View style={[styles.content, { paddingBottom: Platform.OS === 'ios' ? 124 : 36 }]}><AppearanceSetting /></View>
   </Page>;
@@ -89,6 +100,7 @@ export function SettingsScreen() {
           <Button title="Log out" icon="log-out" variant="ghost" busy={busy} onPress={() => void logout()} />
         </View>
         <AppearanceSetting />
+        <PrivacyLink />
       </View>
     </ScrollView>
   </Page>;

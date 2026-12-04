@@ -34,6 +34,8 @@ function AppShell() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.canvas },
+            // iOS uses view-controller-based status bar appearance, so the style must be set per screen here.
+            statusBarStyle: scheme === "dark" ? "light" : "dark",
           }}
         />
         <BrandStripe />

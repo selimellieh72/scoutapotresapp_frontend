@@ -5,6 +5,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 import { router, useIsFocused } from 'expo-router';
 import { http } from '../config';
 import { usePlayback, usePreferences } from '../providers';
+import { useMusic } from './music';
 import type { Media } from '../api/types';
 import { useTheme } from '../ui/theme';
 
@@ -17,6 +18,14 @@ export function Video({ media, visible = true, uri }: { media: Media; visible?: 
   const playback = usePlayback();
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [failed, setFailed] = useState(false);
+  const music = useMusic();
+  // Pause the background music while this video plays with its sound on.
+  useEffect(() => {
+    const update = () => music.hold(`video:${media.id}`, player.playing && !player.muted);
+    const playing = player.addListener('playingChange', update);
+    const muted = player.addListener('mutedChange', update);
+    return () => { playing.remove(); muted.remove(); music.hold(`video:${media.id}`, false); };
+  }, [player, media.id, music.hold]);
   useEffect(() => { const sub = AppState.addEventListener('change', state => setForeground(state === 'active')); return () => sub.remove(); }, []);
   useEffect(() => {
     const play = player.addListener('playingChange', event => { if (event.isPlaying) playback.claim(media.id); });

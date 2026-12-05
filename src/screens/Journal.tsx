@@ -7,6 +7,7 @@ import { Avatar, Button, Empty, Header, Icon, Page, Skeleton } from '../ui/compo
 import { useTheme } from '../ui/theme';
 import { useTabBarScroll } from '../ui/tabBarScroll';
 import { CategoryFilters, CreateButton, HighlightedText, PostList } from '../features/posts';
+import { MusicPill } from '../features/music';
 import { useGroupById, useGroups, useMyPosts, usePosts, useSearch } from '../features/queries';
 import { useSession } from '../providers';
 import { http } from '../config';
@@ -25,7 +26,9 @@ export function HomeScreen() {
   const header = <View style={{ paddingTop: Platform.OS === 'ios' ? insets.top + 4 : 4, paddingBottom: 4 }}>
     <View style={[styles.between, { minHeight: 46, paddingHorizontal: 20 }]}>
       <Text numberOfLines={1} style={{ flex: 1, color: colors.ink, fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.7 }}>Chikirlik</Text>
-      {auth.status === 'group' ? <View style={[styles.row, { gap: 8 }]}>
+      <View style={[styles.row, { gap: 8 }]}>
+        <MusicPill />
+        {auth.status === 'group' ? <>
         <Pressable accessibilityRole="button" accessibilityLabel="Create post" onPress={() => router.push('/compose')}
           style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           <Icon name="plus" size={21} color={colors.white} />
@@ -34,7 +37,8 @@ export function HomeScreen() {
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
           <Avatar media={ownGroup.logo} name={ownGroup.name} size={38} />
         </Pressable> : null}
-      </View> : null}
+        </> : null}
+      </View>
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 5, gap: 14 }}>

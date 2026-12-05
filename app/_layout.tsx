@@ -3,6 +3,7 @@ import { View } from "react-native"
 import { Stack } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import { Providers } from "../src/providers"
+import { MusicProvider } from "../src/features/music"
 import { useTheme } from "../src/ui/theme"
 
 const BrandStripe = () => {
@@ -47,7 +48,9 @@ function AppShell() {
 export default function RootLayout() {
   return (
     <Providers>
-      <AppShell />
+      <MusicProvider>
+        <AppShell />
+      </MusicProvider>
     </Providers>
   )
 }

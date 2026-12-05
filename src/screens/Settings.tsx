@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { session, useSession } from '../providers';
 import { useGroupById } from '../features/queries';
+import { MusicSetting } from '../features/music';
 import { http, privacyPolicyUrl } from '../config';
 import { Avatar, Button, Empty, Header, Icon, Notice, Page, Skeleton } from '../ui/components';
 import { themeModes, useTheme } from '../ui/theme';
@@ -58,7 +59,7 @@ export function SettingsScreen() {
       <Notice>Connect to verify your group session.</Notice>
       <Button title="Retry session" variant="secondary" onPress={() => void session.restore()} />
       <Button title="Sign out on this device" variant="ghost" onPress={() => void logout()} />
-      <AppearanceSetting />
+      <MusicSetting /><AppearanceSetting />
       <PrivacyLink />
     </View>
   </Page>;
@@ -68,13 +69,13 @@ export function SettingsScreen() {
       <Button title="Group login" icon="log-in" onPress={() => router.push('/login')} />
       <PrivacyLink />
     </View>
-    <View style={[styles.content, { paddingBottom: Platform.OS === 'ios' ? 124 : 36 }]}><AppearanceSetting /></View>
+    <View style={[styles.content, { paddingBottom: Platform.OS === 'ios' ? 124 : 36 }]}><MusicSetting /><AppearanceSetting /></View>
   </Page>;
 
   if (group.isPending) return <Page><Header title="Profile" /><Skeleton /></Page>;
   if (group.isError || !group.data?.data) return <Page><Header title="Profile" />
     <Empty title="Profile unavailable" message="We couldn’t load your group profile." retry={() => void group.refetch()} />
-    <View style={styles.content}><AppearanceSetting /></View>
+    <View style={styles.content}><MusicSetting /><AppearanceSetting /></View>
   </Page>;
 
   const profile = group.data.data;
@@ -99,7 +100,7 @@ export function SettingsScreen() {
           <Button title="Manage posts" icon="edit-3" variant="secondary" onPress={() => router.push('/manage-posts')} />
           <Button title="Log out" icon="log-out" variant="ghost" busy={busy} onPress={() => void logout()} />
         </View>
-        <AppearanceSetting />
+        <MusicSetting /><AppearanceSetting />
         <PrivacyLink />
       </View>
     </ScrollView>

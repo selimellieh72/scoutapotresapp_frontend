@@ -49,6 +49,14 @@
       [
         "./plugins/withAndroidAppName",
         "Scout des Apôtres"
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "extra": {

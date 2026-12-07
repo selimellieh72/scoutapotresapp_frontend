@@ -49,7 +49,7 @@ export function HomeScreen() {
       </Pressable>)}
     </ScrollView>
   </View>;
-  return <Page backgroundColor={colors.canvas} safeTop={Platform.OS !== 'ios'}><PostList header={header} query={posts} presentation="card" /></Page>;
+  return <Page backgroundColor={colors.canvas} safeTop={Platform.OS !== 'ios'}><PostList header={header} query={posts} presentation="card" includeSponsors /></Page>;
 }
 
 function GroupGrid({ groups, searchTerm = '' }: { groups: Group[]; searchTerm?: string }) {

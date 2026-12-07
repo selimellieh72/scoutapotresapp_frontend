@@ -17,6 +17,9 @@ import { copy } from '../copy';
 import { lightColors, useTheme, type Palette } from '../ui/theme';
 import { useTabBarScroll } from '../ui/tabBarScroll';
 import { MediaGallery } from './media';
+import { SponsorCard } from './SponsorCard';
+import { useSponsorPlacements } from './sponsors';
+import type { Sponsor } from '../api/sponsors';
 
 // The package's class declaration predates React 19's JSX constructor types.
 // Its runtime API is still compatible, so expose it through a modern component type.
@@ -269,14 +272,42 @@ function PostMenu({ visible, onClose, onEdit, onDelete }: { visible: boolean; on
 }
 
 export type FeedData = { posts: Post[]; page: { nextCursor: string | null; hasMore: boolean } };
-export function PostList({ query, header, emptyTitle, emptyBody, presentation = 'timeline', searchTerm = '' }: { query: UseInfiniteQueryResult<InfiniteData<FeedData>, Error>; header?: React.ReactElement; emptyTitle?: string; emptyBody?: string; presentation?: 'timeline' | 'card' | 'search'; searchTerm?: string }) {
+type FeedRow = { kind: 'post'; post: Post } | { kind: 'sponsor'; sponsor: Sponsor; afterPostId: string };
+
+export function PostList({ query, header, emptyTitle, emptyBody, presentation = 'timeline', searchTerm = '', includeSponsors = false }: {
+  query: UseInfiniteQueryResult<InfiniteData<FeedData>, Error>;
+  header?: React.ReactElement;
+  emptyTitle?: string;
+  emptyBody?: string;
+  presentation?: 'timeline' | 'card' | 'search';
+  searchTerm?: string;
+  includeSponsors?: boolean;
+}) {
   const { colors, styles } = useTheme();
   const tabBarScroll = useTabBarScroll();
   const [visible, setVisible] = useState(new Set<string>());
-  const viewability = useRef(({ viewableItems }: { viewableItems: { item: Post }[] }) => setVisible(new Set(viewableItems.map(item => item.item.id)))).current;
+  const viewability = useRef(({ viewableItems }: { viewableItems: { item: FeedRow }[] }) => {
+    const visiblePosts = viewableItems.flatMap(({ item }) => item.kind === 'post' ? [item.post.id] : []);
+    setVisible(new Set(visiblePosts));
+  }).current;
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
   const posts = useMemo(() => uniquePosts(query.data?.pages.map(page => page.posts) ?? []), [query.data?.pages]);
-  return <FlatList data={posts} keyExtractor={post => post.id} extraData={visible} renderItem={({ item }) => <PostCard post={item} visible={visible.has(item.id)} presentation={presentation} searchTerm={searchTerm} />}
+  const postIds = useMemo(() => posts.map(post => post.id), [posts]);
+  const placements = useSponsorPlacements(postIds, includeSponsors);
+  const rows = useMemo(() => {
+    const items: FeedRow[] = [];
+    for (const post of posts) {
+      items.push({ kind: 'post', post });
+      const sponsor = placements.get(post.id);
+      if (sponsor) items.push({ kind: 'sponsor', sponsor, afterPostId: post.id });
+    }
+    return items;
+  }, [posts, placements]);
+  return <FlatList data={rows} keyExtractor={item => item.kind === 'post' ? item.post.id : `sponsor:${item.afterPostId}`}
+    extraData={visible}
+    renderItem={({ item }) => item.kind === 'sponsor'
+      ? <SponsorCard key={item.sponsor.image.url} sponsor={item.sponsor} />
+      : <PostCard post={item.post} visible={visible.has(item.post.id)} presentation={presentation} searchTerm={searchTerm} />}
     {...tabBarScroll}
     onViewableItemsChanged={viewability} viewabilityConfig={viewabilityConfig}
     ItemSeparatorComponent={presentation === 'card' ? () => <View style={{ height: 10, justifyContent: 'center' }}><LinearGradient colors={['transparent', colors.divider, 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: 1, marginHorizontal: 46 }} /></View> : undefined}

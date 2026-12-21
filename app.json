@@ -10,7 +10,7 @@
     "ios": {
       "bundleIdentifier": "org.scoutsdesapotres.app",
       "buildNumber": "1",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "associatedDomains": [
         "applinks:scoutsdesapotres.org"
       ],

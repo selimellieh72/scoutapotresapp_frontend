@@ -99,3 +99,22 @@ jobs:
           VERSION_CODE: ${{ steps.android.outputs.number }}
           WHATS_NEW: ${{ github.event.head_commit.message }}
         run: node scripts/play-release.mjs
+
+      # Keep the other platform running when one build fails, but never report
+      # the overall release as successful unless both fresh builds existed.
+      - name: Verify both store builds completed
+        if: ${{ !cancelled() }}
+        env:
+          IOS_BUILD_NUMBER: ${{ steps.ios.outputs.number }}
+          ANDROID_BUILD_NUMBER: ${{ steps.android.outputs.number }}
+        run: |
+          failed=0
+          if [ -z "$IOS_BUILD_NUMBER" ]; then
+            echo "::error::The release did not produce a fresh finished iOS build."
+            failed=1
+          fi
+          if [ -z "$ANDROID_BUILD_NUMBER" ]; then
+            echo "::error::The release did not produce a fresh finished Android build."
+            failed=1
+          fi
+          exit "$failed"

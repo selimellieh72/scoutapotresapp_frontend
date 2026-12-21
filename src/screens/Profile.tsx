@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { session, useSession } from '../providers';
 import { useGroupById } from '../features/queries';
 import { MusicSetting } from '../features/music';
@@ -9,7 +9,6 @@ import { http, privacyPolicyUrl } from '../config';
 import { Avatar, Button, Empty, Header, Icon, Notice, Page, Skeleton } from '../ui/components';
 import { themeModes, useTheme } from '../ui/theme';
 import { useDialog } from '../ui/dialog';
-import { useTabBarScroll } from '../ui/tabBarScroll';
 
 function AppearanceSetting() {
   const { colors, styles, mode, setMode } = useTheme();
@@ -38,9 +37,8 @@ function PrivacyLink() {
   </Pressable>;
 }
 
-export function SettingsScreen() {
+export function ProfileScreen() {
   const { colors, styles } = useTheme();
-  const tabBarScroll = useTabBarScroll();
   const auth = useSession();
   const group = useGroupById(auth.group?.id);
   const dialog = useDialog();
@@ -49,39 +47,30 @@ export function SettingsScreen() {
     setBusy(true);
     try { await session.logout(); dialog.toast('You’re signed out.'); }
     catch { dialog.toast('Signed out on this device.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); router.replace('/'); }
   };
 
-  if (auth.status === 'restoring') return <Page><Header title="Profile" /><Skeleton /></Page>;
+  if (auth.status === 'restoring') return <Page><Header back title="Profile" /><Skeleton /></Page>;
 
-  if (auth.status === 'unverified') return <Page><Header title="Profile" />
+  if (auth.status === 'unverified') return <Page><Header back title="Profile" />
     <View style={styles.content}>
       <Notice>Connect to verify your group session.</Notice>
       <Button title="Retry session" variant="secondary" onPress={() => void session.restore()} />
       <Button title="Sign out on this device" variant="ghost" onPress={() => void logout()} />
-      <MusicSetting /><AppearanceSetting />
-      <PrivacyLink />
     </View>
   </Page>;
 
-  if (auth.status !== 'group' || !auth.group) return <Page><Header title="Profile" />
-    <View style={[styles.content, { flex: 1, justifyContent: 'center' }]}>
-      <Button title="Group login" icon="log-in" onPress={() => router.push('/login')} />
-      <PrivacyLink />
-    </View>
-    <View style={[styles.content, { paddingBottom: Platform.OS === 'ios' ? 124 : 36 }]}><MusicSetting /><AppearanceSetting /></View>
-  </Page>;
+  if (auth.status !== 'group' || !auth.group) return <Redirect href="/" />;
 
-  if (group.isPending) return <Page><Header title="Profile" /><Skeleton /></Page>;
-  if (group.isError || !group.data?.data) return <Page><Header title="Profile" />
+  if (group.isPending) return <Page><Header back title="Profile" /><Skeleton /></Page>;
+  if (group.isError || !group.data?.data) return <Page><Header back title="Profile" />
     <Empty title="Profile unavailable" message="We couldn’t load your group profile." retry={() => void group.refetch()} />
-    <View style={styles.content}><MusicSetting /><AppearanceSetting /></View>
   </Page>;
 
   const profile = group.data.data;
   const account = auth.group;
-  return <Page><Header title="Profile" subtitle="YOUR GROUP ACCOUNT" />
-    <ScrollView {...tabBarScroll} contentContainerStyle={{ paddingBottom: Platform.OS === 'ios' ? 124 : 40 }}>
+  return <Page><Header back title="Profile" subtitle="YOUR GROUP ACCOUNT" />
+    <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ height: 210, backgroundColor: colors.yellowTint, alignItems: 'center', justifyContent: 'center' }}>
         {profile.cover ? <Image source={http.mediaUrl(profile.cover.url)} contentFit="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel="Group cover" /> :
           <Icon name="compass" size={52} color={colors.primary} />}
@@ -98,9 +87,11 @@ export function SettingsScreen() {
         <View style={{ gap: 10, paddingTop: 4 }}>
           <Button title="Edit group profile" icon="edit-2" onPress={() => router.push('/edit-group')} />
           <Button title="Manage posts" icon="edit-3" variant="secondary" onPress={() => router.push('/manage-posts')} />
+          <Button title="Create a post" icon="plus" variant="secondary" onPress={() => router.push('/compose')} />
           <Button title="Log out" icon="log-out" variant="ghost" busy={busy} onPress={() => void logout()} />
         </View>
-        <MusicSetting /><AppearanceSetting />
+        <MusicSetting />
+        <AppearanceSetting />
         <PrivacyLink />
       </View>
     </ScrollView>

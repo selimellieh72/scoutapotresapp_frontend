@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Empty, Header, Icon, Page, Skeleton } from '../ui/components';
 import { useTheme } from '../ui/theme';
-import { useTabBarScroll } from '../ui/tabBarScroll';
 import { CategoryFilters, CreateButton, HighlightedText, PostList } from '../features/posts';
 import { MusicPill } from '../features/music';
 import { useGroupById, useGroups, useMyPosts, usePosts, useSearch } from '../features/queries';
@@ -26,17 +25,21 @@ export function HomeScreen() {
   const header = <View style={{ paddingTop: Platform.OS === 'ios' ? insets.top + 4 : 4, paddingBottom: 4 }}>
     <View style={[styles.between, { minHeight: 46, paddingHorizontal: 20 }]}>
       <Text numberOfLines={1} style={{ flex: 1, color: colors.ink, fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.7 }}>Chikirlik</Text>
-      <View style={[styles.row, { gap: 8 }]}>
+      <View style={[styles.row, { gap: 4 }]}>
         <MusicPill />
+        <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => router.push('/search')}
+          style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.paper : 'transparent' })}>
+          <Icon name="search" size={22} />
+        </Pressable>
         {auth.status === 'group' ? <>
         <Pressable accessibilityRole="button" accessibilityLabel="Create post" onPress={() => router.push('/compose')}
           style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
           <Icon name="plus" size={21} color={colors.white} />
         </Pressable>
-        {ownGroup ? <Pressable accessibilityRole="button" accessibilityLabel="Open your group profile" onPress={() => openGroup(ownGroup)}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-          <Avatar media={ownGroup.logo} name={ownGroup.name} size={38} />
-        </Pressable> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.push('/profile')}
+          style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.68 : 1 })}>
+          {ownGroup ? <Avatar media={ownGroup.logo} name={ownGroup.name} size={36} /> : <Icon name="user" size={22} />}
+        </Pressable>
         </> : null}
       </View>
     </View>
@@ -49,7 +52,7 @@ export function HomeScreen() {
       </Pressable>)}
     </ScrollView>
   </View>;
-  return <Page backgroundColor={colors.canvas} safeTop={Platform.OS !== 'ios'}><PostList header={header} query={posts} presentation="card" /></Page>;
+  return <Page backgroundColor={colors.canvas} safeTop={Platform.OS !== 'ios'}><PostList header={header} query={posts} presentation="card" includeSponsors /></Page>;
 }
 
 function GroupGrid({ groups, searchTerm = '' }: { groups: Group[]; searchTerm?: string }) {
@@ -67,7 +70,6 @@ function GroupGrid({ groups, searchTerm = '' }: { groups: Group[]; searchTerm?: 
 
 export function SearchScreen() {
   const { colors, styles, scheme } = useTheme();
-  const tabBarScroll = useTabBarScroll();
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   const [searchMode, setSearchMode] = useState(false);
@@ -75,7 +77,7 @@ export function SearchScreen() {
   const results = useSearch({ q: query || undefined, category });
   const groups = results.data?.pages[0]?.groups ?? [];
   return <Page>
-    {!searchMode && <Header title="Search" subtitle="FIND SOMETHING GOOD" />}
+    {!searchMode && <Header back title="Search" subtitle="FIND SOMETHING GOOD" />}
     <View style={{ paddingHorizontal: 20, paddingTop: searchMode ? 14 : 0 }}><View style={[styles.row, { minHeight: 42, gap: 10, paddingHorizontal: 2 }]}>
       <Icon name="search" size={18} color={colors.muted} />
       <TextInput accessibilityLabel="Search posts and groups" placeholder="Search the journal" placeholderTextColor={colors.muted}
@@ -88,7 +90,7 @@ export function SearchScreen() {
     {searchMode ? query.length >= 2 ? <PostList query={results} header={groups.length ? <GroupGrid groups={groups} searchTerm={query} /> : undefined}
       presentation="search" searchTerm={query} emptyTitle="No stories found" emptyBody="Try another phrase." /> : <View style={{ flex: 1 }} /> :
       results.isPending ? <Skeleton /> : results.isError ? <Empty title={copy.errorTitle} message={copy.errorBody} retry={() => void results.refetch()} icon="cloud-off" /> :
-        <ScrollView {...tabBarScroll} contentContainerStyle={Platform.OS === 'ios' ? { paddingBottom: 124 } : undefined}><GroupGrid groups={groups} /></ScrollView>}
+        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}><GroupGrid groups={groups} /></ScrollView>}
   </Page>;
 }
 

@@ -11,6 +11,9 @@
       "bundleIdentifier": "org.scoutsdesapotres.app",
       "buildNumber": "1",
       "supportsTablet": true,
+      "associatedDomains": [
+        "applinks:scoutsdesapotres.org"
+      ],
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -20,6 +23,23 @@
     },
     "android": {
       "package": "com.chikirlik.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "scoutsdesapotres.org",
+              "pathPrefix": "/posts/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/android-adaptive-foreground.png",
         "backgroundColor": "#04311F"

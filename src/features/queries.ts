@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '../providers';
+import { ApiError } from '../api/http';
 import type { Filters } from '../api/types';
 
 export function usePosts(filters: Filters = {}) {
@@ -7,8 +8,16 @@ export function usePosts(filters: Filters = {}) {
     queryKey: ['posts', filters],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
-      const result = await api.posts(filters, pageParam, signal);
-      return { posts: result.data, page: result.page };
+      try {
+        const result = await api.posts(filters, pageParam, signal);
+        return { posts: result.data, page: result.page };
+      } catch (error) {
+        if (__DEV__ && !signal.aborted) {
+          const detail = error instanceof ApiError ? `${error.code} (HTTP ${error.status})` : String(error);
+          console.warn(`Journal feed request to ${api.http.base} failed: ${detail}`);
+        }
+        throw error;
+      }
     },
     getNextPageParam: last => last.page.hasMore ? last.page.nextCursor ?? undefined : undefined,
   });

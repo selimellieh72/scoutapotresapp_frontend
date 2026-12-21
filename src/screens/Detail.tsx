@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -13,18 +13,26 @@ import { http } from '../config';
 import { Avatar, Empty, Header, Icon, IconButton, Page, Skeleton } from '../ui/components';
 import { lightColors, useTheme } from '../ui/theme';
 import { categoryLabels, type Post } from '../api/types';
+import { sharePost } from '../features/sharing';
+import { useDialog } from '../ui/dialog';
 
 const detailDate = (value: string) => new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function PostDetailContent({ post }: { post: Post }) {
   const { colors } = useTheme();
+  const dialog = useDialog();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(720, windowWidth);
   const heroHeight = Math.max(300, Math.min(500, width * 0.73));
   const media = post.media[0];
   const openGroup = () => router.push({ pathname: '/groups/[id]', params: { id: post.group.id } });
-  const share = () => void Share.share({ title: post.title || post.group.name, message: `${post.title}\n\n${post.text}`.trim() });
+  const share = async () => {
+    try {
+      const result = await sharePost(post);
+      if (result === 'copied') dialog.toast('Post link copied.');
+    } catch { dialog.toast('We couldn’t open sharing. Please try again.'); }
+  };
   const goBack = () => router.canGoBack() ? router.back() : router.replace('/');
   const top = Platform.OS === 'ios' ? insets.top + 12 : 14;
 
@@ -63,7 +71,7 @@ function PostDetailContent({ post }: { post: Post }) {
     </ScrollView>
 
     <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={({ pressed }) => ({ position: 'absolute', top, left: 18, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.frosted, boxShadow: '0 6px 20px #1D231C22', opacity: pressed ? 0.65 : 1 })}><Icon name="chevron-left" size={27} color={colors.green} /></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={share} style={({ pressed }) => ({ position: 'absolute', top, right: 18, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.frosted, boxShadow: '0 6px 20px #1D231C22', opacity: pressed ? 0.65 : 1 })}><Icon name="share" size={23} color={colors.green} /></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Share post" onPress={() => void share()} style={({ pressed }) => ({ position: 'absolute', top, right: 18, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.frosted, boxShadow: '0 6px 20px #1D231C22', opacity: pressed ? 0.65 : 1 })}><Icon name="share" size={23} color={colors.green} /></Pressable>
   </Page>;
 }
 

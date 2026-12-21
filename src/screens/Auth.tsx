@@ -27,7 +27,7 @@ export function AuthScreen({ mode = 'login' }: { mode?: 'login' | 'forgot' | 're
     if (mode === 'reset' && password !== confirm) { setError('The passwords do not match.'); return; }
     setBusy(true);
     try {
-      if (mode === 'login') { await session.login(identifier.trim(), password); router.replace('/settings'); }
+      if (mode === 'login') { await session.login(identifier.trim(), password); router.replace('/profile'); }
       else if (mode === 'forgot') { await api.forgotPassword(identifier.trim()); setSent(true); }
       else { await api.resetPassword(token, password); await session.invalidate(); dialog.toast('Password updated. Please sign in.'); router.replace('/login'); }
     } catch (caught) {

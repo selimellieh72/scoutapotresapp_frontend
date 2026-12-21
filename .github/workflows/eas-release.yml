@@ -55,6 +55,7 @@ jobs:
       # Android submission fails until the Play Console app exists, so a failed run
       # must not stop the public TestFlight step when the iOS build itself succeeded.
       - name: Build and submit with EAS
+        id: eas
         continue-on-error: true
         run: eas workflow:run .eas/workflows/release-internal.yml --non-interactive --wait
 
@@ -105,10 +106,15 @@ jobs:
       - name: Verify both store builds completed
         if: ${{ !cancelled() }}
         env:
+          EAS_WORKFLOW_OUTCOME: ${{ steps.eas.outcome }}
           IOS_BUILD_NUMBER: ${{ steps.ios.outputs.number }}
           ANDROID_BUILD_NUMBER: ${{ steps.android.outputs.number }}
         run: |
           failed=0
+          if [ "$EAS_WORKFLOW_OUTCOME" != "success" ]; then
+            echo "::error::The EAS build/submission workflow failed."
+            failed=1
+          fi
           if [ -z "$IOS_BUILD_NUMBER" ]; then
             echo "::error::The release did not produce a fresh finished iOS build."
             failed=1

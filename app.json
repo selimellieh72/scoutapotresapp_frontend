@@ -2,7 +2,7 @@
   "expo": {
     "name": "Scout des Apotres",
     "slug": "scout-des-apotres",
-    "version": "0.1.1",
+    "version": "1.0.2",
     "icon": "./assets/brand/app-icon.png",
     "scheme": "scoutapotres",
     "orientation": "portrait",

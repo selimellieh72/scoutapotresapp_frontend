@@ -20,6 +20,8 @@ const setup = (fetcher: Fetcher, storage = memory()) => {
   return { http, session, storage, api: new ApiClient(http, session) };
 };
 const path = (input: string) => new URL(String(input)).pathname;
+const post = (id: string, groupId: string) => ({ id, group: { id: groupId, name: `Group ${groupId}`, logo: null }, category: 'article' as const,
+  title: '', text: 'Story', media: [], publishedAt: '2026-12-23T08:00:00.000Z', updatedAt: '2026-12-23T08:00:00.000Z' });
 
 describe('HTTP and public content', () => {
   it('calls the browser fetch implementation with its global receiver', async () => {
@@ -42,6 +44,22 @@ describe('HTTP and public content', () => {
     expect(String(url)).toContain('category=atelier');
     expect(String(url)).toContain('cursor=opaque%2Bcursor');
     expect(options?.headers).not.toHaveProperty('Authorization');
+  });
+  it('filters legacy global pages when the live API does not yet accept groupId', async () => {
+    const target = '123456789012345678901234';
+    const other = 'abcdefabcdefabcdefabcdef';
+    const fetcher = vi.fn<Fetcher>(async input => {
+      const url = new URL(String(input));
+      if (url.searchParams.has('groupId')) return json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid field.', fields: { body: 'Unrecognized key: "groupId"' } } }, 400);
+      if (!url.searchParams.has('cursor')) return json({ data: [post('aaaaaaaaaaaaaaaaaaaaaaaa', other)], page: { nextCursor: 'second-page', hasMore: true } });
+      return json({ data: [post('bbbbbbbbbbbbbbbbbbbbbbbb', target)], page: { nextCursor: null, hasMore: false } });
+    });
+    const { api } = setup(fetcher);
+    const result = await api.posts({ groupId: target });
+    expect(result.data.map(item => item.id)).toEqual(['bbbbbbbbbbbbbbbbbbbbbbbb']);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(String(fetcher.mock.calls[1]![0])).not.toContain('groupId');
+    expect(String(fetcher.mock.calls[2]![0])).toContain('cursor=second-page');
   });
   it('handles 204 responses and preserves structured validation errors', async () => {
     const fetcher = vi.fn<Fetcher>().mockResolvedValueOnce(new Response(null, { status: 204 }))

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiError, HttpClient, parseResponse, type RequestOptions } from './http';
-import { dataSchema, discoverSchema, groupSchema, mediaSchema, postSchema, postsSchema, searchSchema, type Filters, type GroupInput, type PostInput } from './types';
+import { dataSchema, discoverSchema, groupSchema, mediaSchema, postSchema, postsSchema, searchSchema, type Filters, type GroupInput, type Post, type PostInput } from './types';
 import type { SessionManager } from '../auth/session';
 
 export class ApiClient {
@@ -22,7 +22,37 @@ export class ApiClient {
     for (const [key, value] of Object.entries({ ...filters, cursor })) if (value) params.set(key, value);
     return params.toString();
   }
-  posts = (filters: Filters = {}, cursor?: string, signal?: AbortSignal) => this.public(`/posts?${this.query(filters, cursor)}`, postsSchema, { signal });
+  private unsupportedGroupFilter(error: unknown) {
+    return error instanceof ApiError && error.status === 400 && error.code === 'VALIDATION_ERROR'
+      && error.fields?.body?.includes('groupId');
+  }
+  private async legacyGroupPosts(filters: Filters, cursor?: string, signal?: AbortSignal) {
+    const groupId = filters.groupId!;
+    const { groupId: _groupId, ...globalFilters } = filters;
+    let scanCursor = cursor;
+    const posts: Post[] = [];
+    const seenCursors = new Set<string>();
+    while (true) {
+      const page = await this.public(`/posts?${this.query(globalFilters, scanCursor)}`, postsSchema, { signal });
+      const matches = page.data.filter(post => post.group.id === groupId);
+      // Do not consume part of a global page: its cursor can only resume after the whole page.
+      if (posts.length > 0 && posts.length + matches.length > 20)
+        return { data: posts, page: { nextCursor: scanCursor ?? null, hasMore: true } };
+      posts.push(...matches);
+      if (posts.length === 20 || !page.page.hasMore) return { data: posts, page: page.page };
+      const next = page.page.nextCursor;
+      if (!next || seenCursors.has(next)) throw new ApiError(502, 'INVALID_RESPONSE', 'We could not read the server response.');
+      seenCursors.add(next);
+      scanCursor = next;
+    }
+  }
+  posts = async (filters: Filters = {}, cursor?: string, signal?: AbortSignal) => {
+    try { return await this.public(`/posts?${this.query(filters, cursor)}`, postsSchema, { signal }); }
+    catch (error) {
+      if (!filters.groupId || !this.unsupportedGroupFilter(error)) throw error;
+      return this.legacyGroupPosts(filters, cursor, signal);
+    }
+  };
   myPosts = (filters: Filters = {}, cursor?: string, signal?: AbortSignal) => this.groupAccount(`/me/posts?${this.query(filters, cursor)}`, postsSchema, { signal });
   post = (id: string, signal?: AbortSignal) => this.public(`/posts/${id}`, dataSchema(postSchema), { signal });
   groups = (signal?: AbortSignal) => this.public('/groups', dataSchema(z.array(groupSchema)), { signal });

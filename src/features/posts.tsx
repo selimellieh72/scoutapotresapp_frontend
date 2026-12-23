@@ -226,7 +226,7 @@ export function PostCard({ post, detail = false, visible = true, preview = false
 
   if (presentation === 'card' && !detail && post.category === 'jeux') return <View style={{ marginHorizontal: 16, marginTop: 11, marginBottom: 17, minHeight: 216, flexDirection: 'row', borderRadius: 27, overflow: 'hidden', backgroundColor: colors.surface, boxShadow: '0 8px 26px #32323210', opacity: deleting ? 0.55 : 1 }}>
     <Pressable disabled={preview} accessibilityRole="button" accessibilityLabel={`Read ${post.title || 'post'}`} onPress={() => router.push(`/posts/${post.id}`)} style={({ pressed }) => ({ width: '38%', minHeight: 216, backgroundColor: colors.yellowTint, opacity: pressed ? 0.82 : 1 })}>
-      {post.media.length ? <MediaGallery media={post.media} postId={post.id} visible={visible} overrides={mediaOverrides} interactive={false} fixedHeight={216} /> : <CategoryArtwork category={post.category} height={216} />}
+      {post.media.length ? <MediaGallery media={post.media} postId={post.id} visible={visible} overrides={mediaOverrides} interactive={false} fixedHeight={216} radius={0} fill /> : <CategoryArtwork category={post.category} height={216} />}
     </Pressable>
     <View style={{ flex: 1, minWidth: 0, padding: 15, gap: 9 }}>
       {groupLine(false, 27)}

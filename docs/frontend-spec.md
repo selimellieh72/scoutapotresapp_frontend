@@ -29,7 +29,7 @@ Preview uses the authenticated group's public identity. Successful create/edit i
 ## Routing and data
 
 - `/` and Home use the global post query.
-- `/groups/[id]` reads a public profile only.
+- `/groups/[id]` reads a public profile and lists that group's posts through `GET /posts?groupId=`.
 - the management screen uses `/me/posts`, never a public group-feed endpoint.
 - post edit/delete controls appear only when `post.group.id` equals the authenticated group ID.
 - all content is API-backed; no demo feed or hardcoded group profile is used.

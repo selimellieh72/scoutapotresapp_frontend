@@ -95,26 +95,33 @@ export function SearchScreen() {
 }
 
 export function GroupScreen({ groupId }: { groupId?: string } = {}) {
-  const { colors, styles } = useTheme();
-  const auth = useSession();
   const group = useGroupById(groupId);
   const data = group.data?.data;
   return <Page><Header back title="Group profile" />
     {group.isPending ? <Skeleton /> : group.isError || !data ? <Empty title={copy.errorTitle} message={copy.errorBody} retry={() => void group.refetch()} /> :
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <View style={{ height: 190, backgroundColor: colors.yellowTint, alignItems: 'center', justifyContent: 'center' }}>
-          {data.cover ? <Image source={http.mediaUrl(data.cover.url)} contentFit="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel="Group cover" /> :
-            <View style={{ alignItems: 'center', gap: 9 }}><Icon name="compass" size={44} color={colors.primary} /><Text style={[styles.eyebrow, { fontSize: 9 }]}>TOUJOURS PRÊTS</Text></View>}
-        </View>
-        <View style={{ padding: 24, paddingTop: 0, gap: 14 }}>
-          <View style={{ marginTop: -35, padding: 4, backgroundColor: colors.surface, borderRadius: 42, alignSelf: 'flex-start' }}><Avatar media={data.logo} name={data.name} size={72} /></View>
-          <Text style={styles.title}>{data.name}</Text>
-          {data.description ? <Text style={styles.body}>{data.description}</Text> : null}
-          {auth.status === 'group' && auth.group?.id === data.id ? <Button title="Edit group profile" icon="edit-2" variant="secondary" onPress={() => router.push('/edit-group')} /> : null}
-          <Text style={styles.muted}>Posts from this group appear in the shared public feed.</Text>
-        </View>
-      </ScrollView>}
+      <GroupFeed group={data} />}
   </Page>;
+}
+
+// The group's identity scrolls away as the header of its own posts, newest first.
+function GroupFeed({ group }: { group: Group }) {
+  const { colors, styles } = useTheme();
+  const auth = useSession();
+  const posts = usePosts({ groupId: group.id });
+  const header = <View style={{ backgroundColor: colors.surface, marginBottom: 10 }}>
+    <View style={{ height: 190, backgroundColor: colors.yellowTint, alignItems: 'center', justifyContent: 'center' }}>
+      {group.cover ? <Image source={http.mediaUrl(group.cover.url)} contentFit="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel="Group cover" /> :
+        <View style={{ alignItems: 'center', gap: 9 }}><Icon name="compass" size={44} color={colors.primary} /><Text style={[styles.eyebrow, { fontSize: 9 }]}>TOUJOURS PRÊTS</Text></View>}
+    </View>
+    <View style={{ padding: 24, paddingTop: 0, gap: 14 }}>
+      <View style={{ marginTop: -35, padding: 4, backgroundColor: colors.surface, borderRadius: 42, alignSelf: 'flex-start' }}><Avatar media={group.logo} name={group.name} size={72} /></View>
+      <Text style={styles.title}>{group.name}</Text>
+      {group.description ? <Text style={styles.body}>{group.description}</Text> : null}
+      {auth.status === 'group' && auth.group?.id === group.id ? <Button title="Edit group profile" icon="edit-2" variant="secondary" onPress={() => router.push('/edit-group')} /> : null}
+      <Text style={styles.eyebrow}>POSTS</Text>
+    </View>
+  </View>;
+  return <PostList header={header} query={posts} presentation="card" emptyTitle="No posts yet" emptyBody="This group hasn’t published anything yet." />;
 }
 
 export function ManagePostsScreen() {

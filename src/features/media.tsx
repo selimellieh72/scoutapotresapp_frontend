@@ -41,7 +41,8 @@ export function Video({ media, visible = true, uri }: { media: Media; visible?: 
   return <VideoView player={player} style={{ width: '100%', height: '100%' }} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} accessibilityLabel="Post video" />;
 }
 
-function JournalImage({ uri, label, onOpen, cover = false }: { uri: string; label: string; onOpen?: () => void; cover?: boolean }) {
+// Images fill their frame everywhere; the full, uncropped picture is one tap away in the media viewer.
+function JournalImage({ uri, label, onOpen, cover = true }: { uri: string; label: string; onOpen?: () => void; cover?: boolean }) {
   const { styles } = useTheme();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -51,14 +52,16 @@ function JournalImage({ uri, label, onOpen, cover = false }: { uri: string; labe
   </Pressable>;
 }
 
-export function MediaGallery({ media, postId, visible = true, overrides, interactive = true, largeRadius = false, radius, fixedHeight, cover = false }: { media: Media[]; postId?: string; visible?: boolean; overrides?: Record<string, string>; interactive?: boolean; largeRadius?: boolean; radius?: number; fixedHeight?: number; cover?: boolean }) {
+export function MediaGallery({ media, postId, visible = true, overrides, interactive = true, largeRadius = false, radius, fixedHeight, cover = true, fill = false }: { media: Media[]; postId?: string; visible?: boolean; overrides?: Record<string, string>; interactive?: boolean; largeRadius?: boolean; radius?: number; fixedHeight?: number; cover?: boolean; fill?: boolean }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(320);
   const [index, setIndex] = useState(0);
+  // `fill` stretches the gallery over its whole parent (which must have its own size), whatever height the parent ends up with.
+  const [filledHeight, setFilledHeight] = useState<number>();
   if (!media.length) return null;
   const current = media[index] ?? media[0]!;
-  const height = fixedHeight ?? Math.max(190, Math.min(360, width * current.height / Math.max(1, current.width)));
-  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ borderRadius: radius ?? (largeRadius ? 28 : 14), overflow: 'hidden', backgroundColor: colors.paper }}>
+  const height = (fill ? filledHeight : undefined) ?? fixedHeight ?? Math.max(190, Math.min(360, width * current.height / Math.max(1, current.width)));
+  return <View onLayout={event => { setWidth(event.nativeEvent.layout.width); if (fill) setFilledHeight(event.nativeEvent.layout.height); }} style={[{ borderRadius: radius ?? (largeRadius ? 28 : 14), overflow: 'hidden', backgroundColor: colors.paper }, fill && { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }]}>
     <FlatList data={media} horizontal pagingEnabled keyExtractor={asset => asset.id} showsHorizontalScrollIndicator={false}
       initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3}
       onMomentumScrollEnd={event => setIndex(Math.round(event.nativeEvent.contentOffset.x / width))}

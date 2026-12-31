@@ -2,7 +2,7 @@
   "expo": {
     "name": "Chikirlik",
     "slug": "scout-des-apotres",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "icon": "./assets/brand/app-icon.png",
     "scheme": "scoutapotres",
     "orientation": "portrait",

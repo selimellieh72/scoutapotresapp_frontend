@@ -21,7 +21,7 @@ pnpm test
 pnpm start
 ```
 
-The API base URL is configured through `EXPO_PUBLIC_API_URL`. Secure native storage is used for session tokens; web storage is limited to the browser implementation.
+Production builds use the permanent API URL in `src/config.ts`. In development, set `EXPO_PUBLIC_API_URL` to override it (including the `/api/v1` path). Secure native storage is used for session tokens; web storage is limited to the browser implementation.
 
 ## Main flows
 

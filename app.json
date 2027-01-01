@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Chikirlik",
+    "name": "Le Chikirlik",
     "slug": "scout-des-apotres",
     "version": "1.0.3",
     "icon": "./assets/brand/app-icon.png",
@@ -18,7 +18,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "CFBundleDisplayName": "Chikirlik"
+        "CFBundleDisplayName": "Le Chikirlik"
       }
     },
     "android": {
@@ -49,7 +49,7 @@
       "bundler": "metro",
       "favicon": "./assets/brand/app-icon.png",
       "output": "single",
-      "name": "Chikirlik"
+      "name": "Le Chikirlik"
     },
     "plugins": [
       "expo-router",
@@ -68,7 +68,7 @@
       "expo-font",
       [
         "./plugins/withAndroidAppName",
-        "Chikirlik"
+        "Le Chikirlik"
       ],
       [
         "expo-audio",

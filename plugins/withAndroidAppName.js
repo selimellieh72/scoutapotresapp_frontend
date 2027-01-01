@@ -1,7 +1,6 @@
 // Sets the Android launcher label (strings.xml app_name) independently of expo.name.
-// expo.name stays ASCII ("Scout des Apotres") because EAS Build derives the iOS Xcode
-// target name from it and drops accented letters differently from prebuild, which
-// breaks iOS builds. The accented name users see is set here (Android) and in
+// Keep expo.name ASCII to avoid mismatches between EAS Build and prebuild Xcode
+// target naming. The launcher names are set here (Android) and in
 // ios.infoPlist.CFBundleDisplayName (iOS).
 const { AndroidConfig, withStringsXml } = require('expo/config-plugins');
 
